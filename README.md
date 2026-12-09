@@ -61,12 +61,12 @@ Run `sjinn --help` or any command with `--help` for the installed CLI's option h
 
 ## Common Options
 
-All generation commands require `--prompt <text>` except `wan3` with reference media, and support `--model <name>`, `--async`, `--download [path]`, and `--json`.
+All generation commands require `--prompt <text>` except `wan3` with reference media, `kling4-frames`, `happywan` with reference images/videos, and `happywan-edit`/`happywan-extend`, and support `--model <name>`, `--async`, `--download [path]`, and `--json`.
 
 | Command | Additional options |
 | --- | --- |
 | `image generate` | `--image <paths-or-urls>`, `--aspect <ratio>`, `--resolution <res>` |
-| `video generate` | `--image <path-or-url>`, `--duration <seconds>`, `--aspect <ratio>`, `--mode <mode>`, `--resolution <res>`, `--end-image <path-or-url>`, `--image-urls <items>`, `--video-urls <items>`, `--audio-urls <items>`, `--media-urls <items>`, `--multi-shot <bool>` |
+| `video generate` | `--image <path-or-url>`, `--duration <seconds>`, `--aspect <ratio>`, `--mode <mode>`, `--resolution <res>`, `--end-image <path-or-url>`, `--keyframe-urls <items>`, `--image-urls <items>`, `--video-urls <items>`, `--audio-urls <items>`, `--audio <bool>`, `--media-urls <items>`, `--multi-shot <bool>` |
 | `audio generate` | `--audio-urls <items>`, `--image-urls <item>` |
 | `compose` | `--video-urls <paths-or-urls>`, `--async`, `--download [path]`, `--json` |
 
@@ -137,6 +137,9 @@ For these two models, `--image` accepts comma-separated local `.jpg`, `.jpeg`, `
 | `seedance2.5` | `--image-urls` up to 30 reference images; `--video-urls` up to 10 reference videos; `--audio-urls` up to 10 reference audios; `--aspect` `16:9`, `9:16`, `1:1`, `3:4`, `4:3`, `21:9`; `--duration` 4-30 seconds; `--resolution` `480p`, `720p`, `1080p`. |
 | `minimax-h3` | Requires `--prompt`; up to 9 `--image-urls`, 3 `--video-urls`, and 3 `--audio-urls`; `--duration` integer 5–15 seconds (default 5); `--aspect` `auto`, `21:9`, `16:9`, `4:3`, `1:1`, `3:4`, `9:16` (default `auto`); `--resolution` only `2K` (default). |
 | `wan3` | Requires `--prompt` or at least one reference; prompt at most 20,000 characters; up to 10 `--image-urls`, 5 `--video-urls`, and 5 `--audio-urls`; `--duration` integer 2–30 seconds (default 5); `--aspect` `auto`, `16:9`, `9:16`, `1:1`, `4:3`, `3:4` (default `auto`); `--resolution` `480p`, `720p`, `1080p` (default `480p`). |
+| `happywan` | Requires `--prompt` (max 20,000 characters) or at least one image/video; up to 50 `--image-urls`, 10 `--video-urls`, and 10 `--audio-urls`; `--duration` integer 2–45 seconds (default 5); `--aspect` `auto`, `16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `21:9` (default `auto`); `--resolution` `480p` (default), `720p`, `1080p`; `--audio` `true` (default) or `false`. |
+| `happywan-edit` | Requires exactly 1 `--video-urls` input; optional `--prompt` (max 20,000 characters), up to 50 `--image-urls` and 10 `--audio-urls`; `--resolution` `480p` (default), `720p`, `1080p`; `--audio` `true` (default) or `false`. |
+| `happywan-extend` | Requires exactly 1 `--video-urls` input; optional `--prompt` (max 20,000 characters), up to 50 `--image-urls` and 10 `--audio-urls`; `--duration` integer 2–45 seconds (default 5); `--resolution` `480p` (default), `720p`, `1080p`; `--audio` `true` (default) or `false`. |
 
 For `minimax-h3` and `wan3`, reference lists accept comma-separated local paths or HTTP(S) URLs. Images support `.jpg`, `.jpeg`, `.png`, `.webp`; videos `.mp4`, `.mov`; audio `.mp3`, `.m4a`, `.wav`. Lists are trimmed and empty entries removed. Use `--image-urls` for both single and multiple reference images; order and duplicates are preserved. `--image` is not supported by these two models. Image, video, and audio references may be combined; their limits are counted separately.
 
@@ -156,6 +159,18 @@ sjinn video generate --model kling4-frames --image ./start.png --keyframe-urls .
 ```
 
 Kling 4 supports `--async`, `--json`, and `--download` through the existing task flow. Creation requests are not automatically retried after network or response-decoding failures: the task may already exist, so check task history before submitting again. The server must support the `kling4-omni-video-api` and `kling4-image-to-video-api` un-api handlers before these models can be used.
+
+HappyWan (`happywan`, `happywan-edit`, and `happywan-extend`) defaults `--resolution` to `480p` and `--audio` to `true`. `happywan` requires `--prompt` or at least one image or video reference; `happywan-edit` and `happywan-extend` each require exactly one input video via `--video-urls`, and their prompts are optional (non-empty when provided, max 20,000 characters). Reference videos and audios must each be 2–45 seconds, with combined reference video duration at most 45 seconds and combined reference audio duration at most 45 seconds (checked server-side before charging).
+
+All three HappyWan models reject `--image` (use `--image-urls`), `--end-image`, `--keyframe-urls`, `--mode`, `--multi-shot`, and `--media-urls`; `happywan-edit` also rejects `--duration` and `--aspect`, and `happywan-extend` rejects `--aspect`. Local images accept `.jpg`/`.jpeg`/`.png`/`.webp`, videos `.mp4`/`.mov`, and audios `.mp3`/`.m4a`/`.wav`; complete HTTP(S) URLs without embedded credentials are passed through unchanged, including signed URLs. All parameters and local files are checked before uploads begin, preserving order and duplicates.
+
+```bash
+sjinn video generate --model happywan --prompt "The camera orbits @Image1" --image-urls ./scene.png --duration 8 --resolution 720p
+sjinn video generate --model happywan-edit --video-urls ./clip.mp4 --prompt "Change the lighting to sunset" --audio false
+sjinn video generate --model happywan-extend --video-urls ./clip.mp4 --prompt "Continue the camera push forward" --duration 6
+```
+
+HappyWan creation requests are not automatically retried after network or response-decoding failures: the task may already exist, so check task history before submitting again. The server must support the `happywan-video-api`, `happywan-video-edit-api`, and `happywan-video-extend-api` un-api handlers before these models can be used.
 
 For Seedance 2.0, `--image` and `--media-urls` are mutually exclusive. Put all multi-reference inputs in `--media-urls`. Local `--media-urls` files are limited to `.jpg`, `.jpeg`, `.png`, `.webp`, `.mp4`, `.mov`, `.mp3`, `.m4a`, and `.wav`.
 
