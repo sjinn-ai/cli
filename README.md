@@ -79,6 +79,9 @@ sjinn image generate --prompt "polished product render" --image ./sketch.png,htt
 # GPT Image 2.5 reference editing (also supports gpt-image-2.5-sunburst)
 sjinn image generate --model gpt-image-2.5-flare --prompt "keep the product, replace the background with a white studio" --image ./product.png --aspect 3:4 --resolution 2K --json
 
+# Nano Banana 3 image generation (up to 14 reference images, up to 8K)
+sjinn image generate --model nano-banana-3 --prompt "editorial fashion portrait in golden hour light" --image ./subject.png --aspect 4:5 --resolution 4K --json
+
 # Image-to-video
 sjinn video generate --prompt "animate this character" --image ./character.png --model kling3 --duration 5
 
@@ -116,12 +119,15 @@ sjinn compose --video-urls "./intro.mp4,./outro.mov" --download ./combined.mp4
 | `nano-banana` | `--image`; `--aspect` `auto`, `1:1`, `16:9`, `9:16`, `4:3`, `3:4`, `9:21`, `21:9`, `2:3`, `3:2` |
 | `nano-banana-pro` | `nano-banana` aspects; `--resolution` `1K`, `2K` |
 | `nano-banana-2` | `nano-banana` aspects; `--resolution` `1K`, `2K`, `4K` |
+| `nano-banana-3` | Up to 14 `--image` references; `--aspect` `auto` (default), `1:1`, `16:9`, `9:16`, `4:3`, `3:4`, `21:9`, `2:3`, `3:2`, `4:5`, `5:4`, `1:4`, `4:1`, `1:8`, `8:1`; `--resolution` `1K` (default), `2K`, `4K`, `8K` |
 | `seedream` | `--image`; `--aspect` `16:9`, `9:16`, `1:1`, `4:3`, `3:2`, `2:3`, `3:4` |
 | `seedream-v4` | `--image`; `--aspect` `16:9`, `9:16`, `1:1`, `4:3`, `3:2`, `2:3`, `3:4` |
 
 GPT Image 2.5 requires a non-empty trimmed `--prompt` and an explicit full model ID; the CLI default remains `gpt-image-2`. Omit `--image` for text-to-image, or supply reference images with editing instructions. `--aspect auto` is not supported, and resolution values are case-sensitive. Both variants support the existing `--async`, `--download [path]`, and `--json` options; `--async` returns before any result download.
 
-For these two models, `--image` accepts comma-separated local `.jpg`, `.jpeg`, `.png`, `.webp` files and complete HTTP(S) URLs without embedded credentials. Lists are trimmed and empty entries removed; order and duplicates are preserved, with duplicates counted toward the 16-image limit. All parameters and local files are checked before any upload. Remote URLs are passed through without extension, signature, expiry, or availability checks.
+Nano Banana 3 (`nano-banana-3`) requires a non-empty trimmed `--prompt`, defaults `--aspect` to `auto` and `--resolution` to `1K` (case-sensitive: `1K`, `2K`, `4K`, `8K`), and supports up to 14 `--image` references. Creation requests are not automatically retried after network or response-decoding failures: the task may already exist, so check task history before submitting again. The server must support the `nano-banana-image-3-api` un-api handler before this model can be used.
+
+For GPT Image 2.5 and Nano Banana 3, `--image` accepts comma-separated local `.jpg`, `.jpeg`, `.png`, `.webp` files and complete HTTP(S) URLs without embedded credentials. Lists are trimmed and empty entries removed; order and duplicates are preserved, with duplicates counted toward each model's image limit (16 for GPT Image 2.5, 14 for Nano Banana 3). All parameters and local files are checked before any upload. Remote URLs are passed through without extension, signature, expiry, or availability checks.
 
 ### Video models
 
